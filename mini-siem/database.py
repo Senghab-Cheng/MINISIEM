@@ -29,11 +29,19 @@ def init_db() -> None:
                     severity TEXT,
                     username TEXT,
                     source_ip TEXT,
+                    recommendation TEXT NOT NULL DEFAULT '',
                     details TEXT,
                     notified INTEGER DEFAULT 0
                 )
                 """
             )
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(alerts)")
+            }
+            if "recommendation" not in columns:
+                connection.execute(
+                    "ALTER TABLE alerts ADD COLUMN recommendation TEXT NOT NULL DEFAULT ''"
+                )
 
 
 def _alert_id(timestamp: str, alert_type: str, username: str) -> str:
@@ -63,6 +71,7 @@ def save_alerts(alerts_list: list[dict[str, Any]]) -> int:
                         str(alert["severity"]),
                         username,
                         str(alert["source_ip"]),
+                        str(alert.get("recommendation", "")),
                         str(alert["details"]),
                     )
                 except KeyError as exc:
@@ -73,8 +82,8 @@ def save_alerts(alerts_list: list[dict[str, Any]]) -> int:
                 cursor = connection.execute(
                     """
                     INSERT OR IGNORE INTO alerts
-                    (id, timestamp, alert_type, severity, username, source_ip, details)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (id, timestamp, alert_type, severity, username, source_ip, recommendation, details)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     values,
                 )
