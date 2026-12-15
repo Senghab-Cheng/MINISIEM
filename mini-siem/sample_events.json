@@ -1,0 +1,142 @@
+[
+  {
+    "timestamp": "2026-12-14T18:37:13+07:00",
+    "event_id": 4624,
+    "username": "tbrooks",
+    "source_ip": "192.168.1.34",
+    "message": "An account was successfully logged on. Logon type: 2 (Interactive)."
+  },
+  {
+    "timestamp": "2026-12-14T18:39:42+07:00",
+    "event_id": 4624,
+    "username": "amiller",
+    "source_ip": "192.168.1.29",
+    "message": "An account was successfully logged on. Logon type: 10 (RemoteInteractive); authentication package: Negotiate."
+  },
+  {
+    "timestamp": "2026-12-14T18:42:17+07:00",
+    "event_id": 4624,
+    "username": "svc_backup",
+    "source_ip": "192.168.1.12",
+    "message": "An account was successfully logged on. Logon type: 5 (Service); process: BackupAgent.exe."
+  },
+  {
+    "timestamp": "2026-12-14T18:44:55+07:00",
+    "event_id": 4624,
+    "username": "lchen",
+    "source_ip": "192.168.1.47",
+    "message": "An account was successfully logged on. Logon type: 2 (Interactive)."
+  },
+  {
+    "timestamp": "2026-12-14T18:47:21+07:00",
+    "event_id": 4624,
+    "username": "dpatel",
+    "source_ip": "192.168.1.52",
+    "message": "An account was successfully logged on. Logon type: 10 (RemoteInteractive); workstation: WS-052."
+  },
+  {
+    "timestamp": "2026-12-14T18:50:08+07:00",
+    "event_id": 4624,
+    "username": "kroberts",
+    "source_ip": "192.168.1.18",
+    "message": "An account was successfully logged on. Logon type: 2 (Interactive)."
+  },
+  {
+    "timestamp": "2026-12-14T18:52:05+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:52:24+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:52:46+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:53:03+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:53:22+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:53:54+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:54:16+07:00",
+    "event_id": 4625,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account failed to log on. Logon type: 3 (Network); failure reason: unknown user name or bad password."
+  },
+  {
+    "timestamp": "2026-12-14T18:54:20+07:00",
+    "event_id": 4624,
+    "username": "Administrator",
+    "source_ip": "192.168.1.105",
+    "message": "An account was successfully logged on immediately after seven failed attempts. Logon type: 3 (Network); authentication package: NTLM."
+  },
+  {
+    "timestamp": "2026-12-14T18:56:03+07:00",
+    "event_id": 4720,
+    "username": "backup_admin",
+    "source_ip": "192.168.1.24",
+    "message": "A user account was created by jlee. New account: backup_admin; target domain: WORKGROUP."
+  },
+  {
+    "timestamp": "2026-12-14T18:56:06+07:00",
+    "event_id": 4672,
+    "username": "backup_admin",
+    "source_ip": "192.168.1.24",
+    "message": "Special privileges assigned to new logon. Account: backup_admin; privileges include SeBackupPrivilege and SeDebugPrivilege."
+  },
+  {
+    "timestamp": "2026-12-14T18:58:58+07:00",
+    "event_id": 4624,
+    "username": "jlee",
+    "source_ip": "192.168.1.24",
+    "message": "An account was successfully logged on. Logon type: 2 (Interactive)."
+  },
+  {
+    "timestamp": "2026-12-14T19:00:12+07:00",
+    "event_id": 4624,
+    "username": "svc_monitor",
+    "source_ip": "192.168.1.8",
+    "message": "An account was successfully logged on. Logon type: 5 (Service); process: MonitorAgent.exe."
+  },
+  {
+    "timestamp": "2026-12-14T19:01:47+07:00",
+    "event_id": 4624,
+    "username": "rsingh",
+    "source_ip": "192.168.1.61",
+    "message": "An account was successfully logged on. Logon type: 10 (RemoteInteractive); workstation: WS-061."
+  },
+  {
+    "timestamp": "2026-12-14T19:03:21+07:00",
+    "event_id": 4624,
+    "username": "mnguyen",
+    "source_ip": "192.168.1.39",
+    "message": "An account was successfully logged on. Logon type: 2 (Interactive)."
+  }
+]
