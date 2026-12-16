@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-python app.py
-pause
+if exist ".venv\Scripts\activate.bat" call ".venv\Scripts\activate.bat"
+streamlit run app.py --server.port 8501 --server.enableCORS false --server.enableXsrfProtection false

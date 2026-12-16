@@ -13,7 +13,14 @@ DATABASE_PATH = Path(__file__).with_name("siem_history.db")
 
 
 def _connect() -> sqlite3.Connection:
-    return sqlite3.connect(DATABASE_PATH)
+    connection = sqlite3.connect(
+        DATABASE_PATH,
+        timeout=30,
+        check_same_thread=False,
+    )
+    connection.execute("PRAGMA busy_timeout = 30000")
+    connection.execute("PRAGMA journal_mode = WAL")
+    return connection
 
 
 def init_db() -> None:
