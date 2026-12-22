@@ -9,6 +9,10 @@ from typing import Any
 
 import pandas as pd
 
+FAILED_LOGIN_WARNING_THRESHOLD = 3
+FAILED_LOGIN_THRESHOLD = 5
+FAILED_LOGIN_WINDOW = timedelta(minutes=5)
+
 
 def _generate_alert_id(timestamp: str, alert_type: str, username: str) -> str:
     identity = json.dumps(
@@ -103,50 +107,93 @@ def analyze_events(df: pd.DataFrame) -> list[dict[str, Any]]:
             ),
         )
 
-    # 3. Failed logins for Brute-Force detection (Event ID 4625)
+    # 3. Failed logins for brute-force detection (Event ID 4625)
     failed_logins = df_work[df_work["event_id"] == 4625].dropna(subset=["parsed_time"])
     success_logins = df_work[df_work["event_id"] == 4624].dropna(subset=["parsed_time"])
 
-    # Group failed logins by username and source_ip
+    def check_failed_login_thresholds(
+        group: pd.DataFrame,
+        group_value: str,
+        *,
+        grouped_by_ip: bool,
+    ) -> None:
+        group = group.sort_values("parsed_time").reset_index(drop=True)
+        times = group["parsed_time"].tolist()
+        thresholds = (
+            (
+                FAILED_LOGIN_WARNING_THRESHOLD,
+                "Repeated Failed Logins",
+                "MEDIUM",
+            ),
+            (FAILED_LOGIN_THRESHOLD, "Brute-Force Attack Detected", "HIGH"),
+        )
+        for threshold, alert_type, severity in thresholds:
+            start_index = 0
+            while start_index < len(times):
+                window_start = times[start_index]
+                end_index = start_index
+                while (
+                    end_index < len(times)
+                    and times[end_index] <= window_start + FAILED_LOGIN_WINDOW
+                ):
+                    end_index += 1
+
+                matching_rows = group.iloc[start_index:end_index]
+                if len(matching_rows) >= threshold:
+                    username = (
+                        str(matching_rows["username"].iloc[0])
+                        if grouped_by_ip
+                        else group_value
+                    )
+                    source_ip = (
+                        group_value
+                        if grouped_by_ip
+                        else str(matching_rows["source_ip"].iloc[0])
+                    )
+                    threshold_event = matching_rows.iloc[threshold - 1]
+                    timestamp = str(threshold_event["timestamp"])
+                    scope = (
+                        f"source IP '{group_value}'"
+                        if grouped_by_ip
+                        else f"user '{group_value}'"
+                    )
+                    add_alert(
+                        timestamp=timestamp,
+                        alert_type=alert_type,
+                        severity=severity,
+                        username=username,
+                        source_ip=source_ip,
+                        details=(
+                            f"Detected {len(matching_rows)} failed login attempts "
+                            f"within 5 minutes for {scope}."
+                        ),
+                        recommendation=(
+                            "Investigate the failed logins, verify the activity with "
+                            "the account owner, and review the source IP for suspicious access."
+                        ),
+                    )
+                    start_index = end_index
+                else:
+                    start_index += 1
+
+    # Group failed logins by username and source IP.
     for username, group in failed_logins.groupby("username"):
         if username in {"", "Unknown", "-"}:
             continue
-        group = group.sort_values("parsed_time")
+        check_failed_login_thresholds(group, str(username), grouped_by_ip=False)
         times = group["parsed_time"].tolist()
-        ips = group["source_ip"].tolist()
 
-        # Check 5-minute rolling window for >= 5 failed logins
-        for i in range(len(times)):
-            window_start = times[i]
-            window_end = window_start + timedelta(minutes=5)
-            window_failures = [t for t in times if window_start <= t <= window_end]
-            if len(window_failures) >= 5:
-                # Find corresponding source IP(s)
-                matching_rows = group[group["parsed_time"].isin(window_failures)]
-                source_ip = str(matching_rows["source_ip"].iloc[0] if not matching_rows.empty else ips[i])
-                ts_str = str(matching_rows["timestamp"].iloc[-1] if not matching_rows.empty else group["timestamp"].iloc[i])
-                add_alert(
-                    timestamp=ts_str,
-                    alert_type="Brute-Force Attack Detected",
-                    severity="HIGH",
-                    username=str(username),
-                    source_ip=source_ip,
-                    details=f"Detected {len(window_failures)} failed login attempts within 5 minutes for user '{username}'.",
-                    recommendation=(
-                        "Temporarily block the source IP address, enforce account lockout policies, "
-                        "and investigate potential credential stuffing or brute-force activity."
-                    ),
-                )
-                break
-
-        # Check Brute-Force Compromise: 3+ failed logins followed by successful login within 10 minutes
+        # Alert if three or more failures are followed by a successful logon.
         if len(times) >= 3:
-            last_failures = times[-1]
             account_successes = success_logins[success_logins["username"] == username]
             for _, succ_row in account_successes.iterrows():
                 succ_time = succ_row["parsed_time"]
-                # If success happened after failed logins and within 10 minutes of any recent failure
-                recent_fails = [t for t in times if t <= succ_time and (succ_time - t) <= timedelta(minutes=10)]
+                recent_fails = [
+                    timestamp
+                    for timestamp in times
+                    if timestamp <= succ_time
+                    and (succ_time - timestamp) <= timedelta(minutes=10)
+                ]
                 if len(recent_fails) >= 3:
                     ts_str = str(succ_row["timestamp"])
                     ip_str = str(succ_row["source_ip"] or "Unknown")
@@ -165,34 +212,10 @@ def analyze_events(df: pd.DataFrame) -> list[dict[str, Any]]:
                     )
                     break
 
-    # Also check source_ip based brute force (Event ID 4625)
+    # Also detect password spraying across usernames from one source IP.
     for source_ip, group in failed_logins.groupby("source_ip"):
         if source_ip in {"", "Unknown", "-", "None"}:
             continue
-        group = group.sort_values("parsed_time")
-        times = group["parsed_time"].tolist()
-        usernames = group["username"].tolist()
-
-        for i in range(len(times)):
-            window_start = times[i]
-            window_end = window_start + timedelta(minutes=5)
-            window_failures = [t for t in times if window_start <= t <= window_end]
-            if len(window_failures) >= 5:
-                matching_rows = group[group["parsed_time"].isin(window_failures)]
-                sample_user = str(matching_rows["username"].iloc[0] if not matching_rows.empty else usernames[i])
-                ts_str = str(matching_rows["timestamp"].iloc[-1] if not matching_rows.empty else group["timestamp"].iloc[i])
-                add_alert(
-                    timestamp=ts_str,
-                    alert_type="Brute-Force Attack Detected",
-                    severity="HIGH",
-                    username=sample_user,
-                    source_ip=str(source_ip),
-                    details=f"Detected {len(window_failures)} failed login attempts from IP '{source_ip}' within 5 minutes.",
-                    recommendation=(
-                        "Block source IP address at firewall/WAF level and inspect system logs "
-                        "for wider scanning or exploitation activity."
-                    ),
-                )
-                break
+        check_failed_login_thresholds(group, str(source_ip), grouped_by_ip=True)
 
     return alerts

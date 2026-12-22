@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, tzinfo
 import os
 from pathlib import Path
 import platform
@@ -17,16 +18,71 @@ from telegram_alerter import send_test_alert, send_telegram_alert
 
 POLL_INTERVAL_SECONDS = 30
 MAX_EVENTS = 1000
+TELEGRAM_ALERT_TYPES = {
+    "Repeated Failed Logins",
+    "Brute-Force Compromise",
+}
+
+
+def _parse_alert_time(value: object, local_timezone: tzinfo) -> datetime | None:
+    try:
+        alert_time = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return alert_time.astimezone(local_timezone)
 
 
 def _send_pending_alerts(bot_token: str, chat_id: str) -> None:
+    now = datetime.now().astimezone()
+    eligible_alerts: list[tuple[dict, datetime]] = []
     for alert in get_unnotified_alerts():
+        if alert.get("alert_type") not in TELEGRAM_ALERT_TYPES:
+            continue
+        alert_time = _parse_alert_time(alert.get("timestamp"), now.tzinfo)
+        if alert_time is None or alert_time.date() != now.date():
+            continue
+        eligible_alerts.append((alert, alert_time))
+
+    eligible_alerts.sort(key=lambda item: item[1])
+    groups: list[dict] = []
+    latest_group_by_key: dict[tuple[str, str, str], int] = {}
+    for alert, alert_time in eligible_alerts:
+        group_key = (
+            str(alert.get("alert_type", "")),
+            str(alert.get("username", "")),
+            str(alert.get("source_ip", "")),
+        )
+        interval = timedelta(
+            minutes=5
+            if alert.get("alert_type") == "Repeated Failed Logins"
+            else 10
+        )
+        group_index = latest_group_by_key.get(group_key)
+        if (
+            group_index is not None
+            and alert_time - groups[group_index]["last_time"] <= interval
+        ):
+            groups[group_index]["alerts"].append(alert)
+            groups[group_index]["last_time"] = alert_time
+        else:
+            groups.append(
+                {
+                    "first_time": alert_time,
+                    "last_time": alert_time,
+                    "alerts": [alert],
+                }
+            )
+            latest_group_by_key[group_key] = len(groups) - 1
+
+    for group in sorted(groups, key=lambda item: item["first_time"]):
+        alert = group["alerts"][-1]
         success, message = send_telegram_alert(bot_token, chat_id, alert)
         if success:
-            mark_as_notified(alert["id"])
-            print(f"Sent {alert['severity']} alert: {alert['alert_type']}")
+            for grouped_alert in group["alerts"]:
+                mark_as_notified(grouped_alert["id"])
+            print(f"Sent login alert: {alert['alert_type']}")
         else:
-            print(f"Could not send alert {alert['id']}: {message}")
+            print(f"Could not send login alert: {message}")
 
 
 def main() -> None:
@@ -62,10 +118,13 @@ def main() -> None:
 
     init_db()
     print("Monitoring Windows Security events. Press Ctrl+C to stop.")
+    if not bot_token or not chat_id:
+        print("Telegram alerts are disabled: set both Telegram values in .env.")
     while True:
         logs = fetch_logs(mode="live", max_events=MAX_EVENTS)
         save_alerts(analyze_events(logs))
-        _send_pending_alerts(bot_token, chat_id)
+        if bot_token and chat_id:
+            _send_pending_alerts(bot_token, chat_id)
         time.sleep(POLL_INTERVAL_SECONDS)
 
 

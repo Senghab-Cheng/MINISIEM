@@ -5,3 +5,8 @@ credentials*.json
 secrets.*
 *.pem
 *.key
+*.db
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
